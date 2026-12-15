@@ -1,50 +1,88 @@
-# Welcome to your Expo app 👋
+# Smart Home Monitoring & Control
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native (Expo) app that monitors and controls devices across a multi-floor smart home, synced in real time with a web hardware simulator through Supabase.
 
-## Get started
+## Links
 
-1. Install dependencies
+- **Demo video:** https://www.youtube.com/watch?v=_-a34O4Q9hs
+- **Android APK:** https://drive.google.com/file/d/1y_0yCptKLpesVG1IxHRp9LoRMqSElEB-/view?usp=sharing
+- **Hardware simulator (web):** https://smart-home-simulator-latest.onrender.com/
+  — hosted on a free tier, so the first load can take up to a minute to wake up.
 
-   ```bash
-   npm install
-   ```
+## Features
 
-2. Start the app
+- **Authentication** — email/password sign-up and sign-in, with per-user data isolation enforced by row-level security.
+- **Dashboard** — live overview of floors, active devices and current power draw.
+- **Floor plans** — grid-based device mapping over a floor plan image, so each device sits where it physically is in the house.
+- **Device controls** — outlets and multi-switch units (several independently switched circuits in one wall unit), each reporting `ON`, `OFF`, `ERROR` or `DISCONNECTED`.
+- **Scheduling** — per-device on/off schedules, executed server-side so they fire whether or not the app is open.
+- **Safety auto-cutoff** — high-power devices are cut off automatically when they exceed their configured threshold or runtime limit, and an alert is logged.
+- **Real-time bidirectional sync** — a change made in the app appears in the simulator and vice versa, over Supabase Realtime.
+- **Mock security camera** — a simulated multi-camera grid with live, recording and offline states.
+- **Usage reports** — per-device and whole-home energy usage over time, from a logged usage history.
 
-   ```bash
-   npx expo start
-   ```
+## Architecture
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```mermaid
+flowchart LR
+    A["Mobile app<br/>React Native · Expo Router"] <--> B["Supabase<br/>Postgres · Auth · Realtime"]
+    B <--> C["Hardware simulator<br/>React + Vite web app"]
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Supabase is the single source of truth. Neither client talks to the other directly: the app writes a desired device state, the simulator applies it and writes back the actual state, and both sides observe the same tables through Realtime subscriptions. Scheduling and the safety cutoff run as SQL functions in the database (see [`supabase/`](supabase/)), so they keep working while no client is connected.
 
-## Learn more
+## Tech stack
 
-To learn more about developing your project with Expo, look at the following resources:
+| Layer | Technology |
+| --- | --- |
+| Mobile app | React Native 0.81, Expo SDK 54, Expo Router (file-based routing), TypeScript |
+| State & data | React Context, `@supabase/supabase-js` |
+| Backend | Supabase — PostgreSQL, Auth, Realtime, row-level security, SQL functions |
+| Simulator | React, TypeScript, Vite, Docker (deployed on Render) |
+| Tooling | ESLint (`eslint-config-expo`), TypeScript strict mode |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Getting started
 
-## Join the community
+Requirements: Node.js 20+, npm, and the Expo Go app (or an Android/iOS emulator).
 
-Join our community of developers creating universal apps.
+```bash
+# 1. Install dependencies
+npm install
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+# 2. Configure your Supabase project
+cp .env.example .env
+#    then fill in EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
+
+# 3. Start the app
+npx expo start
+```
+
+To set up the database, run the SQL in [`supabase/`](supabase/) in the Supabase SQL Editor, starting with `schema.sql`.
+
+The web simulator lives in [`Simulation/`](Simulation/) and has its own README.
+
+## Screenshots
+
+_Screenshots to be added — drop them in [`docs/screenshots/`](docs/screenshots/) and link them here._
+
+<!--
+![Dashboard](docs/screenshots/dashboard.png)
+![Floor plan](docs/screenshots/floor-plan.png)
+![Device control](docs/screenshots/device.png)
+-->
+
+## Project layout
+
+```
+app/           screens and routes (Expo Router)
+components/    reusable UI components
+services/      Supabase client, auth, devices, schedules, energy, realtime
+context/       app-wide React context (auth)
+supabase/      database schema and SQL functions
+Simulation/    web-based hardware simulator
+docs/          implementation notes and technical documentation
+```
+
+## Documentation
+
+Detailed implementation notes for each feature area live in [`docs/`](docs/), with the full write-up in [`docs/TECHNICAL_DOCUMENTATION.tex`](docs/TECHNICAL_DOCUMENTATION.tex).
